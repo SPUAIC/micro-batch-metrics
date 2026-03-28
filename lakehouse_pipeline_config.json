@@ -1,0 +1,88 @@
+{
+  "env": {
+    "kafka": {
+      "bootstrap_servers": "172.16.31.94:9092"
+    },
+    "spark": {
+      "master": "spark://master:7077",
+      "timezone": "UTC"
+    },
+    "iceberg": {
+      "catalog": "iceberg",
+      "warehouse": "hdfs://master:9000/iceberg_warehouse"
+    },
+    "hdfs": {
+      "namenode_uri": "hdfs://master:9000"
+    }
+  },
+
+  "patterns": {
+    "checkpoint_path": "hdfs://master:9000/tmp/kafka_ckpt/{dataset}/sf{scale_factor}/{table}",
+    "run_id": "{scenario}_r{rep}_{table_name}_sf{scale_factor}_mopt{maxOffsetsPerTrigger}_{nowUtc}",
+    "sink_table": "iceberg.LAKEHOUSE_{dataset_upper}_SF{scale_factor}.{table}_bronze",
+    "topic": "dev.{dataset}.sf{scale_factor}.{table}.v1"
+  },
+
+  "run": {
+    "cleanup_checkpoint": true,
+    "cleanup_metrics_for_run": false,
+    "dataset": "tpcds",
+    "rep": "03",
+    "scale_factor": 100,
+    "scenario": "B12"
+  },
+
+  "defaults": {
+    "topics": {
+      "partitions": 12,
+      "replication_factor": 3,
+      "topic_options": {
+        "min.insync.replicas": 2,
+        "segment.ms": 3600000,
+        "compression.type": "zstd",
+        "cleanup.policy": "delete",
+        "retention.ms": 1209600000,
+        "delete.retention.ms": 86400000,
+        "min.cleanable.dirty.ratio": 0.5
+      }
+    },
+
+    "producer": {
+      "logical_batch_size": 1000,
+      "throttle_ms": 0,
+      "kafka_props": {
+        "compression.type": "zstd",
+        "linger.ms": 10,
+        "batch.size": 262144,
+        "buffer.memory": 268435456,
+        "acks": "all",
+        "enable.idempotence": true,
+        "retries": 2147483647,
+        "max.in.flight.requests.per.connection": 5,
+        "delivery.timeout.ms": 600000,
+        "request.timeout.ms": 60000,
+        "retry.backoff.ms": 100
+      }
+    },
+
+    "consumer": {
+      "startingOffsets": "earliest",
+      "includeHeaders": true,
+      "triggerInterval": "0 seconds",
+      "maxOffsetsPerTrigger": 320000,
+      "metrics_table": "iceberg.LAKEHOUSE_TPCDS.metrics_ingestion"
+    }
+  },
+
+  "workloads": [
+    {
+      "avg_record_size_bytes": 0,
+      "input_file": "/home/ubuntu/work/data/tpcds/sf100/store_sales.dat",
+      "producer_instances": 1,
+      "table_name": "store_sales",
+      "overrides": {
+        "topic": {}
+      }
+    }
+  ]
+}
